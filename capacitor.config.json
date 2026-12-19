@@ -1,0 +1,11 @@
+{
+  "appId": "com.arstrike.mobile",
+  "appName": "AR Strike",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}

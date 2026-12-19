@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#09131f">
+  <link rel="manifest" href="manifest.json">
+  <title>AR Strike v0.3 - Tactical AR FPS 360</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="viewport">
+    <video id="camVideo" autoplay playsinline muted></video>
+    <canvas id="gameCanvas"></canvas>
+    <canvas id="visionCanvas" width="160" height="90"></canvas>
+    <div id="damageOverlay"></div>
+
+    <div id="reticle">
+      <div id="reticleRing"></div>
+      <div id="reticleDot"></div>
+    </div>
+    <div id="hitmarker"></div>
+    <div id="lockBadge"><span id="colorSwatch"></span><span id="lockText">ESCANEANDO</span></div>
+    <div id="fpsMonitor">60 FPS</div>
+
+    <div id="eliminatedOverlay" class="hidden">
+      <h1>ELIMINADO</h1>
+      <p id="elimDetail">Reapareciendo en 5 segundos...</p>
+    </div>
+
+    <!-- Mapeo rapido de coberturas reales en 360 -->
+    <div id="pinToolbar" class="hidden">
+      <span style="font-size:11px; color:#2ef2b8; font-weight:800;">APUNTA Y FIJA:</span>
+      <button class="tac-btn" onclick="pinRoomObject('CAMA', 'COVER')">CAMA</button>
+      <button class="tac-btn" onclick="pinRoomObject('MESA', 'COVER')">MESA</button>
+      <button class="tac-btn" onclick="pinRoomObject('VENTANA', 'PORTAL')">VENTANA</button>
+      <button class="tac-btn" onclick="pinRoomObject('MURO', 'WALL')">MURO</button>
+      <button class="tac-btn" onclick="clearRoomPins()">BORRAR</button>
+      <button class="tac-btn btn-active" onclick="togglePinToolbar(false)">LISTO</button>
+    </div>
+
+    <div id="hud">
+      <div class="hud-top">
+        <div class="pill">
+          <span class="hp-value" id="hpText">HP 100</span>
+          <span class="team-badge team-blue" id="teamBadge">AZUL</span>
+          <span class="room-chip" id="roomChip">BOTS AR</span>
+        </div>
+
+        <div class="center-stack">
+          <canvas id="compassRadar" width="220" height="26"></canvas>
+          <div class="center-banner" id="toastBanner">AR Strike v0.3 listo en Galaxy S22 Ultra</div>
+        </div>
+
+        <div class="btn-group">
+          <button class="tac-btn" id="btnSpace" onclick="cycleSpace()">PATIO</button>
+          <button class="tac-btn" onclick="openMissions(true)">MISIONES<span class="notif-dot" id="missionDot">0</span></button>
+          <button class="tac-btn btn-active" onclick="openQuickMenu(true)">MEN&Uacute; &#9776;</button>
+        </div>
+      </div>
+
+      <div class="hud-bottom">
+        <div class="btn-group">
+          <button class="tac-btn" id="btnWeapon" onclick="switchWeapon()">USP</button>
+          <button class="tac-btn" id="btnZoom" onclick="toggleZoom()">1x</button>
+          <button class="tac-btn" id="btnScope" onclick="toggleScopeMode()">MIRA</button>
+          <button class="tac-btn" id="btnCalibrate" onclick="calibrateCenterColor()">CALIBRAR</button>
+          <button class="tac-btn btn-c4" id="btnC4" onclick="handleC4Action()">C4 AR</button>
+        </div>
+
+        <div class="btn-group">
+          <div class="pill ammo-panel">
+            <div class="ammo-weapon" id="weaponNameLabel">USP-AR TACTICA</div>
+            <div class="ammo-count" id="ammoLabel">12 / 48</div>
+            <div class="score-mini" id="scoreLabel">AZUL 0 - 0 ROJO | $0</div>
+          </div>
+          <button class="tac-btn btn-reload" onclick="triggerReload()">RECARGAR</button>
+          <button class="tac-btn btn-fire" onpointerdown="handleFireDown()" onpointerup="handleFireUp()" onpointerleave="handleFireUp()">DISPARAR</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Menu Rapido Desplegable (HUD limpio en 1 fila) -->
+    <div class="modal-backdrop hidden" id="quickMenuModal">
+      <div class="modal-card" style="width:min(480px, 94vw);">
+        <h2>Men&uacute; T&aacute;ctico AR Strike v0.3</h2>
+        <div class="quick-menu-grid">
+          <button class="tac-btn btn-active" onclick="openFromMenu('start')">MODOS DE JUEGO</button>
+          <button class="tac-btn" onclick="openFromMenu('lobby')">SALA 2-10 AMIGOS</button>
+          <button class="tac-btn" onclick="openFromMenu('workshop')">ARMERIA Y SKINS</button>
+          <button class="tac-btn" onclick="openFromMenu('pin')">MAPEAR COBERTURAS</button>
+          <button class="tac-btn" onclick="openFromMenu('settings')">AJUSTES / BT</button>
+          <a class="tac-btn" href="marcadores.html" target="_blank">MARCADORES 6x6 CM</a>
+        </div>
+        <div class="modal-actions">
+          <button class="tac-btn" onclick="recenterFromMenu()">CENTRAR MIRA 360</button>
+          <button class="tac-btn btn-fire" onclick="openQuickMenu(false)">VOLVER AL COMBATE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal de Inicio / Seleccion de Modo -->
+    <div class="modal-backdrop" id="startModal">
+      <div class="modal-card">
+        <h1>AR STRIKE v0.3 &mdash; Tactical AR FPS 360</h1>
+        <p>5 armas 3D capa por capa (USP, MP5, M4, AK, AWP), giroscopio vertical real sin saltos, audio estereo 3D, bomba C4 AR anclada en 360&deg; y salas de 2 a 10 amigos.</p>
+
+        <div class="row-ctrl" style="background:rgba(46,242,184,0.08); padding:8px 10px; border-radius:10px;">
+          <span><strong>Espacio fisico:</strong></span>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="tac-btn" id="btnSpRoom" onclick="selectSpace('room')">PIEZA (5-12m)</button>
+            <button class="tac-btn btn-active" id="btnSpPatio" onclick="selectSpace('patio')">PATIO (8-22m)</button>
+            <button class="tac-btn" id="btnSpField" onclick="selectSpace('field')">ABIERTO (12-34m)</button>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button class="tac-btn btn-fire" onclick="startGameMode('PVP_REAL', true)">PVP REAL (COLOR + IA + AMIGOS)</button>
+          <button class="tac-btn btn-reload" onclick="startGameMode('BOTS_AR', true)">ENTRENAR VS BOTS 3D AR</button>
+        </div>
+        <div class="modal-actions">
+          <button class="tac-btn btn-c4" onclick="startGameMode('BOMB_AR', true)">MODO BOMBA C4 AR (360&deg;)</button>
+          <button class="tac-btn" onclick="startGameMode('BOTS_AR', false)">MODO SIMULADO OFFLINE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Misiones Diarias, Calendario y Logros -->
+    <div class="modal-backdrop hidden" id="missionsModal">
+      <div class="modal-card">
+        <h2>Misiones Diarias, Calendario y Logros</h2>
+        <div class="row-ctrl" style="background:rgba(46,242,184,0.08); padding:10px; border-radius:10px;">
+          <div>
+            <strong>Calendario Flexible (Dia <span id="calDayNum">1</span> acumulados)</strong>
+            <div style="font-size:11px; opacity:0.8;">Gana creditos tacticos sin perder tu racha.</div>
+          </div>
+          <button class="tac-btn btn-active" id="btnClaimCal" onclick="claimDailyCalendar()">RECLAMAR</button>
+        </div>
+        <h3>Misiones de Hoy</h3>
+        <div id="missionsList"></div>
+        <h3>Logros Tacticos</h3>
+        <div id="achievementsList"></div>
+        <div class="modal-actions">
+          <button class="tac-btn btn-fire" onclick="openMissions(false)">VOLVER AL COMBATE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Armeria & Skins 3D -->
+    <div class="modal-backdrop hidden" id="workshopModal">
+      <div class="modal-card">
+        <h2>Armer&iacute;a T&aacute;ctica &mdash; Cr&eacute;ditos: $<span id="shopCoins">0</span></h2>
+        <h3>Armas 3D Desbloqueables</h3>
+        <div class="row-ctrl">
+          <span><strong>AK-47 AR Asalto</strong> (alto dano 40/115)</span>
+          <button class="tac-btn btn-active" id="btnBuyAk" onclick="buyOrEquipWeapon('ak')">COMPRAR ($260)</button>
+        </div>
+        <div class="row-ctrl">
+          <span><strong>AWP-AR Francotirador</strong> (1 tiro elimina, ideal con Zoom 3x)</span>
+          <button class="tac-btn btn-active" id="btnBuyAwp" onclick="buyOrEquipWeapon('awp')">COMPRAR ($420)</button>
+        </div>
+        <h3>Mejoras de Combate</h3>
+        <div class="row-ctrl">
+          <span><strong>Cargador Extendido</strong> (+25% balas) &bull; Nv <span id="upMagLv">1</span>/4</span>
+          <button class="tac-btn btn-active" id="btnBuyMag" onclick="buyUpgrade('mag')">MEJORAR</button>
+        </div>
+        <div class="row-ctrl">
+          <span><strong>Recarga Tactica</strong> (-12% tiempo) &bull; Nv <span id="upRelLv">1</span>/4</span>
+          <button class="tac-btn btn-active" id="btnBuyRel" onclick="buyUpgrade('reload')">MEJORAR</button>
+        </div>
+        <div class="row-ctrl">
+          <span><strong>Chaleco Kevlar</strong> (+25 HP max) &bull; Nv <span id="upArmorLv">1</span>/4</span>
+          <button class="tac-btn btn-active" id="btnBuyArmor" onclick="buyUpgrade('armor')">MEJORAR</button>
+        </div>
+        <h3>Skins 3D Cosmeticas</h3>
+        <div id="skinsList"></div>
+        <div class="modal-actions">
+          <button class="tac-btn btn-fire" onclick="openWorkshop(false)">VOLVER AL COMBATE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Sala Multijugador (2 a 10 Telefonos) -->
+    <div class="modal-backdrop hidden" id="lobbyModal">
+      <div class="modal-card">
+        <h2>Sala Multijugador (2 a 10 Jugadores)</h2>
+        <p>Un jugador crea la sala y comparte el codigo de 4 letras. Sincroniza impactos, bajas, equipos Azul vs Rojo y bomba C4 en tiempo real.</p>
+        <div class="row-ctrl">
+          <span>Tu Apodo</span>
+          <input class="text-input" id="inpPlayerName" type="text" maxlength="14" value="S22_PRO" onchange="saveProfileInputs()">
+        </div>
+        <div class="row-ctrl">
+          <span>Tu Equipo (cazas al contrario)</span>
+          <button class="tac-btn" id="btnLobbyTeam" onclick="toggleMyTeam()">EQUIPO: AZUL</button>
+        </div>
+        <div class="row-ctrl">
+          <button class="tac-btn btn-reload" onclick="hostNewRoom()">CREAR SALA NUEVA</button>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <input class="text-input" id="inpJoinCode" type="text" maxlength="6" placeholder="CODIGO" style="width:105px;">
+            <button class="tac-btn btn-active" onclick="joinExistingRoom()">UNIRSE</button>
+          </div>
+        </div>
+        <div class="roster-list" id="rosterBox"><div style="opacity:0.75;">Sin sala activa (jugando local / vs bots).</div></div>
+        <div class="modal-actions">
+          <button class="tac-btn" onclick="leaveRoom()">SALIR DE SALA</button>
+          <button class="tac-btn btn-fire" onclick="openLobby(false)">VOLVER AL COMBATE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal de Ajustes Tacticos, Giroscopio, Bluetooth y Audio 3D -->
+    <div class="modal-backdrop hidden" id="settingsModal">
+      <div class="modal-card">
+        <h2>Ajustes AR, Audio 3D, Giroscopio y Bluetooth</h2>
+        <div class="row-ctrl">
+          <span>IA Detectora de Personas y Muebles (COCO-SSD)</span>
+          <button class="tac-btn btn-active" id="btnLoadAi" onclick="activateAi()">ACTIVAR IA</button>
+        </div>
+        <div class="row-ctrl">
+          <span>Contornos AR sobre personas y muebles</span>
+          <input type="checkbox" id="chkArMap" checked onchange="saveProfileInputs()">
+        </div>
+        <div class="row-ctrl">
+          <span>Tolerancia de color de equipo (Sol / Sombra)</span>
+          <input type="range" id="rngHueTol" min="12" max="45" step="1" value="26" oninput="saveProfileInputs()">
+        </div>
+        <div class="row-ctrl">
+          <span>Invertir giro horizontal (si gira al reves)</span>
+          <input type="checkbox" id="chkInvertYaw" onchange="saveProfileInputs()">
+        </div>
+        <div class="row-ctrl">
+          <span>Recarga agitando el S22 Ultra</span>
+          <input type="checkbox" id="chkMotion" checked onchange="saveProfileInputs()">
+        </div>
+        <div class="row-ctrl">
+          <span>Vibracion haptica X-Axis</span>
+          <input type="checkbox" id="chkHaptic" checked onchange="saveProfileInputs()">
+        </div>
+        <div class="row-ctrl">
+          <span>Volumen Master (<strong id="lblMasterPct">90%</strong>)</span>
+          <input type="range" id="rngMaster" min="0" max="1" step="0.05" value="0.9" oninput="saveProfileInputs()">
+        </div>
+        <div class="row-ctrl">
+          <span>Volumen SFX 3D (<strong id="lblSfxPct">90%</strong>)</span>
+          <input type="range" id="rngSfx" min="0" max="1" step="0.05" value="0.9" oninput="saveProfileInputs()">
+        </div>
+        <div class="row-ctrl">
+          <span>Silenciar todo el audio</span>
+          <input type="checkbox" id="chkMute" onchange="saveProfileInputs()">
+        </div>
+        <div class="row-ctrl">
+          <span>Monitor FPS (QA)</span>
+          <input type="checkbox" id="chkFps" onchange="saveProfileInputs()">
+        </div>
+        <div class="row-ctrl">
+          <span>Gatillo BT / S-Pen: <strong id="lblBtFire">Space</strong></span>
+          <button class="tac-btn" onclick="learnBluetoothKey('fire')">ASIGNAR</button>
+        </div>
+        <div class="row-ctrl">
+          <span>Recarga BT: <strong id="lblBtReload">KeyR</strong></span>
+          <button class="tac-btn" onclick="learnBluetoothKey('reload')">ASIGNAR</button>
+        </div>
+        <div class="row-ctrl">
+          <span>Solo Mira BT: <strong id="lblBtScope">KeyM</strong></span>
+          <button class="tac-btn" onclick="learnBluetoothKey('scope')">ASIGNAR</button>
+        </div>
+        <div class="modal-actions">
+          <button class="tac-btn btn-active" onclick="openSettings(false)">CERRAR</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="audio3d.js"></script>
+  <script src="engine3d.js"></script>
+  <script src="bots3d.js"></script>
+  <script src="env_vision.js"></script>
+  <script src="retention.js"></script>
+  <script src="net.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

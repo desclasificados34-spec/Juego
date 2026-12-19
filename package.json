@@ -1,0 +1,11 @@
+{
+  "name": "ar-strike-android",
+  "version": "0.3.0",
+  "private": true,
+  "description": "AR Strike v0.3 - Tactical AR FPS 360 with 3D Weapons, Bots AR, C4 & P2P 2-10",
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/cli": "^6.1.2",
+    "@capacitor/core": "^6.1.2"
+  }
+}

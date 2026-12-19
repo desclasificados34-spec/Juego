@@ -1,0 +1,24 @@
+====================================================================
+AR STRIKE v0.3 - NIVEL PRO (3D, AUDIO 3D, BOTS AR, C4 Y APK NUBE)
+====================================================================
+
+QUE TRAE AR STRIKE v0.3 (TODO LO DE v0.2 + TODA LA INGENIERIA DE v0.6)
+1. 3 MODOS DE JUEGO AR:
+   - PVP REAL (Color + Marcador + IA Personas): dispara a amigos reales (2 a 10 telefonos).
+   - ENTRENAMIENTO VS BOTS 3D AR: operadores tacticos 3D con chaleco, casco y marcador 6x6
+     volando/moviendose a distancia real en metros (5m a 34m) en tu pieza o patio.
+   - MODO BOMBA C4 AR 360: planta y desactiva una bomba C4 3D anclada en tu cuarto o patio
+     (sincronizada en Salas 2-10 con pitido espacial 3D).
+2. 5 ARMAS 3D CAPA POR CAPA + 4 SKINS + ARMERIA:
+   - USP-AR, MP5-AR, M4-AR + AK-47 AR Asalto y AWP-AR Francotirador desbloqueables con creditos.
+   - 4 Skins 3D (Tactico Negro, Desierto Arena, Oro Real, Neon Cyber AR) + mejoras (Cargador,
+     Recarga Tactica, Chaleco Kevlar).
+3. GIROSCOPIO VERTICAL REAL + HUD LIMPIO 1 FILA + RADAR 360:
+   - Inclinacion vertical por gravedad real en eje Z (0 saltos, 0 perdida de foco en S22 Ultra).
+   - HUD superior limpio en 1 fila ([PATIO] [MISIONES] [MENU]), Brujula Radar 360,
+     flechas en bordes de pantalla y perfiles PIEZA / PATIO / ABIERTO.
+4. AUDIO ESPACIAL ESTEREO 3D + MISIONES + COMPILADOR APK EN GITHUB ACTIONS:
+   - Disparo diferenciado por arma, dink metalico en Headshot, pitido C4 direccional y buses Master/SFX.
+   - Misiones diarias, calendario flexible 7 dias y 6 logros tacticos.
+   - Incluye package.json, capacitor.config.json y .github/workflows/build-android-apk.yml para
+     compilar AR-Strike-v0.3.apk directo desde GitHub en tu S22 Ultra.

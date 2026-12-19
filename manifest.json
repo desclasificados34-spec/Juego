@@ -1,0 +1,17 @@
+{
+  "name": "AR Strike v0.3 - Tactical AR FPS 360",
+  "short_name": "AR Strike",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#05090f",
+  "theme_color": "#09131f",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
